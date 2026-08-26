@@ -25,10 +25,12 @@ MODEL_ID = os.environ.get("MODEL_ID", "Qwen/Qwen2.5-0.5B-Instruct")
 app = FastAPI(title="serving-stack", version="wk2")
 
 # Load once at import time. CPU only this week.
-print(f"loading {MODEL_ID} on cpu ...")
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+
+print(f"loading {MODEL_ID} on {DEVICE} ...")
 tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
 model = AutoModelForCausalLM.from_pretrained(MODEL_ID, torch_dtype=torch.float32)
-model.to("cpu")
+model.to(DEVICE)
 model.eval()
 print("model ready")
 
@@ -77,7 +79,7 @@ def chat_completions(req: ChatCompletionRequest) -> ChatCompletionResponse:
     )
 
     # 2. count the prompt
-    prompt_tokens = input_ids.shape[1]
+    input_ids = input_ids.to(DEVICE)
 
     # 3. generate
     with torch.no_grad():
